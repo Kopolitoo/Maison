@@ -75,10 +75,29 @@ Voir l'en-tête de `maison/serveur.py`. En bref :
 - `POST /phrase` avec `{"texte": "…"}` exécute une phrase dite ;
 - `POST /comprendre` dit si une phrase est un ordre pour la maison, sans rien exécuter ;
 - `GET /listes` donne les noms des appareils, des ampoules, des imprimantes et des couleurs ;
-- `POST /appareils/<nom>/<ordre>` exécute un ordre venant d'un bouton.
+- `POST /appareils/<nom>/<ordre>` exécute un ordre venant d'un bouton ;
+- `GET /historique` : la page de l'historique de consommation (voir plus bas).
 
 Chaque `POST` doit avoir l'en-tête `X-Maison: 1`. Quand la réponse contient `confirmation`,
 il faut poser la question, puis renvoyer le même ordre avec `"confirme": true`.
+
+## Historique de consommation
+
+À chaque relevé (toutes les 15 s), Maison enregistre la puissance des prises qui la mesurent,
+dans `donnees\historique.sqlite3` (personnel, hors de git) : moyenne et maximum par minute
+(gardés 31 jours) et par heure (gardés toujours, environ 1 Mo par prise et par an).
+
+La page http://127.0.0.1:8765/historique (navigateur, rien d'extérieur) montre un graphique
+par prise, chacun à sa propre échelle, et un tableau : énergie de la période, moyenne,
+maximum. Grands boutons : Heure, Jour, Semaine, Mois, Année ; Avant / Après pour reculer ou
+avancer d'autant ; Maintenant ; ou deux dates. Un bouton par prise pour la montrer ou la
+cacher. La page se met à jour seule toutes les 30 s quand elle montre « jusqu'à maintenant ».
+`/historique?prise=télé` ne montre au départ que cette prise (un nom dit suffit ; une
+imprimante donne sa prise).
+
+On l'ouvre depuis Prunel (page Maison, bouton « Historique de consommation ») ou avec Vocea
+(commandes personnelles « historique de la consommation », « historique de la télé »,
+action « lancer » vers cette adresse).
 
 ## Tests
 
@@ -95,7 +114,7 @@ Ces tests utilisent de faux appareils : ils n'ont besoin ni du réseau ni des cl
 3. ~~Vocea : commandes à partie variable et action « domotique » (son + vignette).~~ Fait
    (réponse dite à voix haute : plus tard, avec la synthèse vocale de Vocea).
 4. Prunel : bouton « Maison » dans la barre du menu, page de grands boutons.
-5. ~~Démarrage avec Windows.~~ Fait. Caméra de la K1. Automatismes (couper la prise 3D quand
+5. ~~Démarrage avec Windows.~~ Fait. ~~Historique graphique de la consommation.~~ Fait. Caméra de la K1. Automatismes (couper la prise 3D quand
    l'impression est finie et la buse refroidie). Sonnette lumineuse.
 6. Ender-3 V3 (boîtier Creality Wi-Fi) : trouver ce que le boîtier permet en local.
 

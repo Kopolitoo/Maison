@@ -8,6 +8,7 @@ import sys
 from logging.handlers import RotatingFileHandler
 
 from . import __version__, config
+from .historique import Historique
 from .maison import Maison
 from .serveur import creer_serveur
 
@@ -39,7 +40,8 @@ def main(argv=None) -> int:
         log.warning("Aucun appareil : lancez d'abord outils\\recuperer_cles.bat "
                     "(fichier attendu : %s)", config.FICHIER)
 
-    maison = Maison(cfg)
+    historique = Historique(config.RACINE / "donnees" / "historique.sqlite3")
+    maison = Maison(cfg, historique=historique)
     try:
         serveur = creer_serveur(maison, port)
     except OSError:
@@ -57,6 +59,7 @@ def main(argv=None) -> int:
     finally:
         maison.arreter()
         serveur.server_close()
+        historique.fermer()
         log.info("Maison arrêté")
     return 0
 

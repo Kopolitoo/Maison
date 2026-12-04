@@ -83,8 +83,10 @@ def _duree(secondes) -> str:
 
 class Maison:
     def __init__(self, cfg: Config, fabrique_appareil=mod_appareils.creer,
-                 fabrique_imprimante=mod_imprimantes.creer):
+                 fabrique_imprimante=mod_imprimantes.creer, historique=None):
         self.cfg = cfg
+        # Historique de la consommation (maison.historique.Historique), ou None.
+        self.historique = historique
         self.appareils: dict[str, Appareil] = {}
         for c in cfg.appareils:
             a = fabrique_appareil(c)
@@ -130,6 +132,28 @@ class Maison:
             return
         with ThreadPoolExecutor(max_workers=min(8, len(tous))) as pool:
             list(pool.map(lambda x: x.etat(), tous))
+        if self.historique is not None:
+            try:
+                self.historique.noter(self.mesures())
+            except Exception:
+                log.exception("Historique : enregistrement impossible")
+
+    def mesures(self) -> dict[str, float]:
+        """La puissance (W) de chaque prise qui répond et la mesure (dernier relevé)."""
+        mesures = {}
+        for slug, a in self.appareils.items():
+            etat = a.dernier_etat
+            w = etat.get("puissance_w")
+            if a.type == "prise" and etat.get("en_ligne") and isinstance(w, (int, float)):
+                mesures[slug] = w
+        return mesures
+
+    def prises_mesurees(self) -> list[dict]:
+        """Les prises qui mesurent (maintenant ou dans l'historique), dans l'ordre de la config."""
+        connues = set(self.mesures())
+        if self.historique is not None:
+            connues |= set(self.historique.prises())
+        return [{"slug": s, "nom": a.nom} for s, a in self.appareils.items() if s in connues]
 
     def demarrer_releves(self) -> None:
         def boucle():
