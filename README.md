@@ -109,14 +109,36 @@ Ces tests utilisent de faux appareils : ils n'ont besoin ni du réseau ni des cl
 
 ## Feuille de route
 
-1. ~~Service, phrases, protections, état de la K1.~~ Fait.
-2. ~~Clés des appareils (QR code) et essai réel des prises et des ampoules.~~ Fait.
-3. ~~Vocea : commandes à partie variable et action « domotique » (son + vignette).~~ Fait
-   (réponse dite à voix haute : plus tard, avec la synthèse vocale de Vocea).
-4. Prunel : bouton « Maison » dans la barre du menu, page de grands boutons.
-5. ~~Démarrage avec Windows.~~ Fait. ~~Historique graphique de la consommation.~~ Fait. Caméra de la K1. Automatismes (couper la prise 3D quand
-   l'impression est finie et la buse refroidie). Sonnette lumineuse.
-6. Ender-3 V3 (boîtier Creality Wi-Fi) : trouver ce que le boîtier permet en local.
+Fait :
+1. ~~Service, phrases, protections, état de la K1.~~
+2. ~~Clés des appareils (QR code) et essai réel des prises et des ampoules.~~
+3. ~~Vocea : commandes à partie variable et action « domotique » (son + vignette).~~
+   Réponse dite à voix haute : plus tard, avec la synthèse vocale de Vocea.
+4. ~~Prunel : bouton « Maison » (colonne de raccourcis), page de grands boutons.~~
+5. ~~Démarrage avec Windows~~ (corrigé le 04/12/2026 : entrée « activée » de Windows 11).
+6. ~~Historique graphique de la consommation (page web, Prunel, Vocea).~~
+
+À faire :
+7. **Page web « Maison »** : les mêmes fonctions que la page Maison de Prunel (prises,
+   ampoules, imprimantes, questions Oui / Non), avec un bouton pour passer à la page des
+   consommations et un pour en revenir.
+8. **Page web de configuration** (sans modifier le YAML à la main) :
+   - compte Tuya : saisir le code utilisateur, scanner le QR code (d'autres marques et
+     protocoles un jour) ;
+   - ajouter les appareils trouvés ;
+   - créer des **pièces** ; affecter chaque appareil à une pièce ;
+   - une prise mère éventuelle (`alimente_par`), et l'extinction conditionnée à la
+     consommation avec confirmation (`si_consomme`, seuil) ;
+   - éditer un appareil : nouveau nom, alias, pièce, protection ; pour une ampoule : couleur,
+     luminosité ; pour une prise : consommation instantanée et statistiques (lien vers
+     l'historique).
+9. **Mode musique des ampoules** (couleur et intensité qui suivent la musique). Les ampoules
+   n'ont pas de micro : c'est l'application qui écoute et leur envoie les couleurs. Maison le
+   ferait à partir du son joué par l'ordinateur (capture « loopback » de Windows) ; il faut
+   une bibliothèque de capture audio (nouvelle dépendance, à décider).
+10. Caméra de la K1. Automatismes (couper la prise 3D quand l'impression est finie et la buse
+    refroidie). Sonnette lumineuse.
+11. Ender-3 V3 (boîtier Creality Wi-Fi) : trouver ce que le boîtier permet en local.
 
 ## Licence
 
