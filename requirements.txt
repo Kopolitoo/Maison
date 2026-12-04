@@ -1,0 +1,5 @@
+tinytuya>=1.21
+tuya-device-sharing-sdk>=0.2.15
+qrcode[pil]
+pyyaml
+pytest

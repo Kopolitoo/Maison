@@ -1,0 +1,65 @@
+"""Lancer le service : python -m maison [--console] [--port N]"""
+
+from __future__ import annotations
+
+import argparse
+import logging
+import sys
+from logging.handlers import RotatingFileHandler
+
+from . import __version__, config
+from .maison import Maison
+from .serveur import creer_serveur
+
+
+def preparer_journal(console: bool) -> None:
+    dossier = config.RACINE / "logs"
+    dossier.mkdir(exist_ok=True)
+    gestionnaires = [RotatingFileHandler(dossier / "maison.log", maxBytes=1_000_000,
+                                         backupCount=3, encoding="utf-8")]
+    if console:
+        gestionnaires.append(logging.StreamHandler(sys.stdout))
+    logging.basicConfig(level=logging.INFO, handlers=gestionnaires,
+                        format="%(asctime)s %(levelname)s %(name)s : %(message)s")
+    # tinytuya est très bavard en niveau INFO.
+    logging.getLogger("tinytuya").setLevel(logging.WARNING)
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(prog="maison", description="Service local de la maison")
+    parser.add_argument("--console", action="store_true", help="journal visible à l'écran")
+    parser.add_argument("--port", type=int, default=None)
+    args = parser.parse_args(argv)
+
+    preparer_journal(args.console)
+    log = logging.getLogger("maison")
+    cfg = config.charger()
+    port = args.port or cfg.port
+    if not cfg.appareils and not cfg.imprimantes:
+        log.warning("Aucun appareil : lancez d'abord outils\\recuperer_cles.bat "
+                    "(fichier attendu : %s)", config.FICHIER)
+
+    maison = Maison(cfg)
+    try:
+        serveur = creer_serveur(maison, port)
+    except OSError:
+        # Port déjà pris : Maison tourne sans doute déjà (une seule instance).
+        log.warning("Le port %s est déjà utilisé : Maison tourne sans doute déjà.", port)
+        return 1
+
+    log.info("Maison %s démarre sur http://127.0.0.1:%s (%d appareils, %d imprimantes)",
+             __version__, port, len(maison.appareils), len(maison.imprimantes))
+    maison.demarrer_releves()
+    try:
+        serveur.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        maison.arreter()
+        serveur.server_close()
+        log.info("Maison arrêté")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

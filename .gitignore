@@ -1,0 +1,11 @@
+# Environnement Python
+.venv/
+.python/
+__pycache__/
+.pytest_cache/
+
+# Personnel : clés locales des appareils, journal
+config/appareils.yaml
+logs/
+devices.json
+tinytuya.json

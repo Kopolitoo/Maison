@@ -1,0 +1,60 @@
+# Modèle du fichier config/appareils.yaml.
+# Le vrai fichier est écrit par « outils\recuperer_cles.bat » (clés locales Tuya) :
+# il est personnel et ne doit jamais être publié.
+#
+# Pour chaque appareil, vous pouvez modifier à la main :
+#   nom        : le nom dit à la voix et affiché dans Prunel
+#   alias      : d'autres façons de le dire
+#   genre      : f ou m (« allumée » / « allumé »)
+#   protection : aucune | si_consomme | confirmer | interdit  (pour « éteindre » seulement)
+#                si_consomme : question Oui / Non si la prise consomme plus de seuil_w watts
+#   seuil_w    : 4 par défaut
+#   avertissement : phrase lue avant la confirmation
+
+serveur:
+  port: 8765            # Vocea et Prunel appellent http://127.0.0.1:8765
+
+appareils:
+  - nom: lumière
+    alias: [lampe, ampoule]
+    genre: f
+    type: ampoule        # ampoule | prise
+    id: "xxxxxxxxxxxxxxxxxxxx"
+    cle: "xxxxxxxxxxxxxxxx"
+    ip: 192.168.1.20
+    version: 3.5
+
+  - nom: télévision
+    alias: [télé, tv]
+    genre: f
+    type: prise
+    id: "xxxxxxxxxxxxxxxxxxxx"
+    cle: "xxxxxxxxxxxxxxxx"
+    ip: 192.168.1.10
+    version: 3.3
+    # Points de données de la prise (lus dans le nuage au moment des clés)
+    dps:
+      switch_1: {dp: 1}
+      cur_power: {dp: 19, echelle: 1}     # watts = valeur / 10
+      cur_voltage: {dp: 20, echelle: 1}
+      cur_current: {dp: 18, echelle: 0}   # milliampères
+      add_ele: {dp: 17, echelle: 3}
+
+  - nom: ordinateur
+    genre: m
+    type: prise
+    protection: interdit
+    avertissement: "Cette prise alimente peut-être l'ordinateur lui-même."
+    # ...
+
+imprimantes:
+  - nom: K1
+    alias: [imprimante, impression]
+    type: creality_ws    # WebSocket local, port 9999
+    ip: 192.168.1.6
+    alimente_par: 3D     # la prise qui l'alimente (aussi possible pour un appareil)
+
+  - nom: Ender
+    alias: [ender 3]
+    type: sans_reseau    # ne peut pas être interrogée
+    alimente_par: 3D
