@@ -10,6 +10,7 @@ from logging.handlers import RotatingFileHandler
 from . import __version__, config
 from .historique import Historique
 from .maison import Maison
+from .reglages import Reglages
 from .serveur import creer_serveur
 
 
@@ -43,7 +44,7 @@ def main(argv=None) -> int:
     historique = Historique(config.RACINE / "donnees" / "historique.sqlite3")
     maison = Maison(cfg, historique=historique)
     try:
-        serveur = creer_serveur(maison, port)
+        serveur = creer_serveur(maison, port, reglages=Reglages(maison, config.FICHIER))
     except OSError:
         # Port déjà pris : Maison tourne sans doute déjà (une seule instance).
         log.warning("Le port %s est déjà utilisé : Maison tourne sans doute déjà.", port)

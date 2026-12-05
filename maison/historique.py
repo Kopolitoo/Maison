@@ -72,6 +72,17 @@ class Historique:
                 limite = instant - JOURS_MINUTES * 86400
                 self._db.execute("DELETE FROM minute WHERE t < ?", (int(limite),))
 
+    def renommer(self, ancien: str, nouveau: str) -> None:
+        """Une prise renommée (donc un autre slug) garde ses mesures."""
+        if ancien == nouveau:
+            return
+        with self._verrou, self._db:
+            for table in TABLES:
+                # Tranches déjà présentes sous le nouveau nom : on garde celles-là.
+                self._db.execute(f"UPDATE OR IGNORE {table} SET prise = ? WHERE prise = ?",
+                                 (nouveau, ancien))
+                self._db.execute(f"DELETE FROM {table} WHERE prise = ?", (ancien,))
+
     # ------------------------------------------------------------ lecture
     def prises(self) -> list[str]:
         """Les prises qui ont au moins une mesure enregistrée."""

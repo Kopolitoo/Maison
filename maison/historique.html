@@ -21,34 +21,44 @@
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--surface-0); color: var(--text-primary);
-         font: 22px/1.35 "Segoe UI", system-ui, sans-serif; }
-  .viz-root { max-width: 1800px; margin: 0 auto; padding: 24px 32px 80px; }
-  h1 { font-size: 40px; margin: 0 0 20px; font-weight: 600; }
-  .rangee { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-bottom: 18px; }
+         font: 20px/1.3 "Segoe UI", system-ui, sans-serif; }
+  .viz-root { max-width: 1900px; margin: 0 auto; padding: 14px 24px 24px; }
+  h1 { font-size: 32px; margin: 0; font-weight: 600; }
+  a.bouton { font: inherit; color: var(--text-primary); background: var(--surface-2);
+             border: 3px solid var(--border); border-radius: 12px; min-height: 59px; min-width: 100px;
+             padding: 6px 16px; text-decoration: none; display: inline-flex; align-items: center;
+             justify-content: center; }
+  a.bouton:hover { border-color: var(--text-secondary); }
+  a.bouton:focus-visible { outline: 4px solid var(--accent); outline-offset: 3px; }
+  .rangee { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px; }
   button { font: inherit; color: var(--text-primary); background: var(--surface-2);
-           border: 3px solid var(--border); border-radius: 14px; min-height: 88px;
-           min-width: 150px; padding: 8px 24px; cursor: pointer; }
+           border: 3px solid var(--border); border-radius: 12px; min-height: 59px;
+           min-width: 100px; padding: 6px 16px; cursor: pointer; }
   button:hover { border-color: var(--text-secondary); }
-  button[aria-pressed="true"] { border-color: var(--series-6); border-width: 6px; padding: 5px 21px; }
+  button[aria-pressed="true"] { border-color: var(--series-6); border-width: 5px; padding: 4px 14px; }
   button:focus-visible { outline: 4px solid var(--accent); outline-offset: 3px; }
   .pastille { display: inline-block; width: 22px; height: 22px; border-radius: 50%;
               vertical-align: -3px; margin-right: 12px; box-shadow: 0 0 0 2px var(--surface-2); }
-  .periode { font-size: 28px; font-weight: 600; min-width: 420px; text-align: center; }
+  .periode { font-size: 22px; font-weight: 600; min-width: 300px; text-align: center; }
   .libre { color: var(--text-secondary); font-size: 20px; }
   .libre input { font: inherit; background: var(--surface-2); color: var(--text-primary);
                  border: 2px solid var(--border); border-radius: 10px; padding: 8px 12px; }
-  .libre button { min-height: 60px; min-width: 120px; }
-  .message { color: #f0a050; font-size: 24px; min-height: 32px; margin: 4px 0 12px; }
-  table { border-collapse: collapse; margin: 8px 0 28px; font-size: 22px; }
-  th, td { padding: 8px 22px; text-align: right; border-bottom: 1px solid var(--grid); }
+  .libre button { min-height: 50px; min-width: 90px; }
+  .message { color: #f0a050; font-size: 20px; min-height: 26px; margin: 2px 0 6px; }
+  table { border-collapse: collapse; margin: 4px 0 14px; font-size: 19px; }
+  th, td { padding: 4px 18px; text-align: right; border-bottom: 1px solid var(--grid); }
   th:first-child, td:first-child { text-align: left; }
   th { color: var(--text-secondary); font-weight: 600; }
-  .graphiques { display: grid; grid-template-columns: repeat(auto-fit, minmax(760px, 1fr)); gap: 24px; }
-  .carte { background: var(--surface-1); border: 1px solid var(--border); border-radius: 16px;
-           padding: 18px 20px 10px; position: relative; }
-  .carte h2 { font-size: 26px; margin: 0 0 6px; font-weight: 600; }
-  .carte .resume { color: var(--text-secondary); font-size: 20px; margin-bottom: 6px; }
-  svg { display: block; width: 100%; height: 280px; overflow: visible; }
+  /* Deux colonnes : commandes à gauche, tableau à droite ; graphiques deux par ligne. */
+  .deux { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 28px; align-items: start; }
+  @media (max-width: 1100px) { .deux { grid-template-columns: 1fr; } }
+  .graphiques { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 1100px) { .graphiques { grid-template-columns: 1fr; } }
+  .carte { background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px;
+           padding: 10px 14px 6px; position: relative; }
+  .carte h2 { font-size: 21px; margin: 0 0 2px; font-weight: 600; }
+  .carte .resume { color: var(--text-secondary); font-size: 16px; margin-bottom: 4px; }
+  svg { display: block; width: 100%; height: 170px; overflow: visible; }
   .axe text { fill: var(--text-secondary); font-size: 16px; }
   .axe line { stroke: var(--grid); stroke-width: 1; }
   .vide { fill: var(--text-secondary); font-size: 20px; }
@@ -59,8 +69,13 @@
 </head>
 <body>
 <main class="viz-root">
-  <h1>Consommation des prises</h1>
+  <div class="rangee">
+    <a class="bouton" href="/" aria-label="Retour à la page Maison">◀ Maison</a>
+    <h1>Consommation des prises</h1>
+  </div>
 
+  <div class="deux">
+  <div>
   <div class="rangee" role="group" aria-label="Durée">
     <button data-duree="3600">Heure</button>
     <button data-duree="86400">Jour</button>
@@ -78,6 +93,8 @@
     Du <input type="date" id="du"> au <input type="date" id="au">
     <button id="afficher">Afficher</button>
   </div>
+  </div>
+  <div>
   <div class="rangee" id="prises" role="group" aria-label="Prises"></div>
   <div class="message" id="message" role="status"></div>
 
@@ -85,6 +102,8 @@
     <thead><tr><th>Prise</th><th>Énergie</th><th>Moyenne</th><th>Maximum</th></tr></thead>
     <tbody></tbody>
   </table>
+  </div>
+  </div>
   <div class="graphiques" id="graphiques"></div>
 </main>
 
@@ -216,6 +235,13 @@ function dessiner() {
   zone.textContent = "";
   // Toutes les cartes d'abord, puis le dessin : chacune a alors sa largeur définitive.
   const traces = choisies.map((p) => carte(p, d, zone));
+  // Hauteur des graphiques : tout doit tenir dans l'écran, sans défiler (entre 110 et 280 px).
+  const colonnes = getComputedStyle(zone).gridTemplateColumns.split(" ").length;
+  const lignes = Math.max(1, Math.ceil(choisies.length / colonnes));
+  const premiere = zone.firstElementChild;
+  const habillage = premiere ? premiere.offsetHeight - premiere.querySelector("svg").getBoundingClientRect().height : 70;
+  const place = window.innerHeight - zone.getBoundingClientRect().top - 24;
+  etat.hauteur = Math.round(Math.max(110, Math.min(280, place / lignes - 16 - habillage)));
   for (const tracer of traces) tracer();
   if (!choisies.length) $("message").textContent = "Choisissez au moins une prise.";
 }
@@ -284,8 +310,9 @@ function carte(p, d, zone) {
 }
 
 function tracer(p, d, div, svg) {
-  const L = Math.max(300, Math.round(svg.getBoundingClientRect().width)), H = 280, g = 70, dr = 16, h = 14, b = 34;
+  const L = Math.max(300, Math.round(svg.getBoundingClientRect().width)), H = etat.hauteur || 170, g = 70, dr = 16, h = 14, b = 34;
   svg.setAttribute("viewBox", `0 0 ${L} ${H}`);
+  svg.style.height = H + "px";
   const points = d.series[p.slug] || [];
   const x0 = d.debut, x1 = d.fin;
   const X = (t) => g + (t - x0) / (x1 - x0) * (L - g - dr);

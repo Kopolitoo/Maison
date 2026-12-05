@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maison</title>
+<style>
+  /* Page servie par Maison (127.0.0.1) : rien d'extérieur. Grandes cibles pour le regard.
+     Mêmes fonctions que la page Maison de Prunel. */
+  :root {
+    color-scheme: dark;
+    --surface-0: #101113;
+    --surface-1: #191919;
+    --surface-2: #24262a;
+    --border: #3a3d42;
+    --text-primary: #efefef;
+    --text-secondary: #9c9c9c;
+    --accent: #338ced;
+    --vert: #0aac23;
+    --orange: #f0a050;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--surface-0); color: var(--text-primary);
+         font: 20px/1.3 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 1900px; margin: 0 auto; padding: 14px 24px 24px; }
+  .entete { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-bottom: 8px; }
+  h1 { font-size: 32px; margin: 0 auto 0 0; font-weight: 600; }
+  h2 { font-size: 22px; margin: 10px 0 8px; font-weight: 600; color: var(--text-secondary); }
+  button, a.bouton {
+    font: inherit; color: var(--text-primary); background: var(--surface-2);
+    border: 3px solid var(--border); border-radius: 12px; min-height: 64px; min-width: 107px;
+    padding: 6px 18px; cursor: pointer; text-decoration: none;
+    display: inline-flex; align-items: center; justify-content: center; gap: 12px; }
+  button:hover:not(:disabled), a.bouton:hover { border-color: var(--text-secondary); }
+  button:focus-visible, a.bouton:focus-visible { outline: 4px solid var(--accent); outline-offset: 3px; }
+  button:disabled { cursor: default; }
+  .allume { border-color: var(--vert) !important; border-width: 5px; }
+  .message { font-size: 22px; min-height: 30px; margin: 6px 0; color: var(--text-secondary); }
+  .message.ok { color: var(--vert); }
+  .message.erreur { color: var(--orange); }
+
+  /* Deux colonnes : une pièce par case, pour tout voir sans faire défiler. */
+  #vue-appareils { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 32px; align-items: start; }
+  .groupe:only-child { grid-column: 1 / -1; }
+  .grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 12px; }
+  .tuile { flex-direction: column; min-height: 134px; padding: 8px 8px; text-align: center; gap: 2px;
+           width: 100%; }
+  .tuile.allume { padding: 6px 6px; }
+  .tuile .icone { font-size: 35px; line-height: 1.1; }
+  .tuile .nom { font-size: 20px; font-weight: 600; }
+  .tuile .legende { font-size: 16px; color: var(--text-secondary); min-height: 21px; }
+  .tuile.gris { opacity: .42; border-style: dashed; }
+  .tuile.attente { opacity: .7; }
+
+  /* Ampoule : allumer et luminosités à gauche, couleurs à droite. */
+  #vue-ampoule { display: grid; grid-template-columns: 1fr 2fr; gap: 32px; align-items: start; }
+  #ampoule-haut { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; }
+  #bascule { grid-column: 1 / -1; }
+  .couleurs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .couleurs button { justify-content: flex-start; }
+  .pastille { width: 27px; height: 27px; border-radius: 50%; flex: none;
+              box-shadow: 0 0 0 2px var(--surface-0), 0 0 0 4px var(--border); }
+  .question { font-size: 30px; text-align: center; margin: 50px auto 40px; max-width: 1200px; }
+  .ouinon { display: flex; justify-content: space-between; gap: 40px; max-width: 1300px; margin: 0 auto; }
+  .ouinon button { min-width: 240px; min-height: 120px; font-size: 28px; }
+  @media (max-width: 900px) {
+    #vue-appareils, #vue-ampoule { grid-template-columns: 1fr; }
+  }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="entete">
+    <h1 id="titre">Maison</h1>
+    <button id="retour" hidden>◀ Retour</button>
+    <a class="bouton" href="/historique" id="lien-historique">📈 Consommation</a>
+    <a class="bouton" href="/reglages">⚙ Réglages</a>
+  </div>
+  <div class="message" id="message" role="status" aria-live="polite"></div>
+
+  <section id="vue-appareils"></section>
+
+  <section id="vue-ampoule" hidden>
+    <div class="rangee" id="ampoule-haut"></div>
+    <div class="couleurs" id="ampoule-couleurs"></div>
+  </section>
+
+  <section id="vue-question" hidden>
+    <div class="question" id="question"></div>
+    <div class="ouinon">
+      <button id="oui">Oui</button>
+      <button id="non">Non</button>
+    </div>
+  </section>
+</main>
+
+<script>
+"use strict";
+// Les couleurs proposées : noms compris par Maison (texte.py), mêmes teintes que Prunel.
+const COULEURS = [
+  ["blanc chaud", "#ffd8a0"], ["blanc", "#fff4e6"], ["blanc froid", "#ddeeff"],
+  ["jaune", "#ffd200"], ["orange", "#ff6e00"], ["rouge", "#ff0000"], ["rose", "#ff3c96"],
+  ["violet", "#8c00ff"], ["bleu", "#003cff"], ["bleu ciel", "#50aaff"],
+  ["turquoise", "#00ffb4"], ["vert", "#00ff00"],
+];
+const LUMINOSITES = [10, 25, 50, 75, 100];
+const RELEVE_MS = 5000;
+
+const etat = { donnees: null, page: "appareils", ampoule: null, retourQuestion: "appareils",
+               ordre: null, enCours: new Set(), structure: "" };
+
+function $(id) { return document.getElementById(id); }
+function majuscule(t) { return t ? t[0].toUpperCase() + t.slice(1) : ""; }
+const fr = (n) => n.toLocaleString("fr-FR", { maximumFractionDigits: n < 10 ? 1 : 0 });
+
+function message(texte, ok) {
+  const m = $("message");
+  m.textContent = texte || "";
+  m.className = "message" + (texte ? (ok ? " ok" : " erreur") : "");
+}
+
+async function lire(url) {
+  const r = await fetch(url, { cache: "no-store" });
+  return r.json();
+}
+async function envoyer(url, corps) {
+  // L'en-tête X-Maison prouve que la demande vient d'une page de Maison (même origine).
+  const r = await fetch(url, { method: "POST", cache: "no-store",
+    headers: { "Content-Type": "application/json", "X-Maison": "1" },
+    body: JSON.stringify(corps || {}) });
+  return r.json();
+}
+
+// ------------------------------------------------------------------ état
+async function relever() {
+  try {
+    const d = await lire("/etat");
+    if (!d.ok) throw new Error(d.reponse);
+    etat.donnees = d;
+    if ($("message").textContent.startsWith("Maison ne répond pas")) message("");
+  } catch (e) {
+    message("Maison ne répond pas.", false);
+    return;
+  }
+  dessiner();
+}
+
+function appareil(slug) {
+  return etat.donnees?.appareils.find((a) => a.slug === slug) || null;
+}
+
+// Mise à jour d'un appareil avec l'état renvoyé par un ordre (sans attendre le relevé).
+function fusionner(nouvel) {
+  if (!nouvel || !etat.donnees) return;
+  const a = appareil(nouvel.slug);
+  if (a) Object.assign(a, nouvel);
+}
+
+function gris(a) { return a.en_ligne !== true || a.protection === "interdit"; }
+
+function legende(a) {
+  if (a.en_ligne !== true) return "Ne répond pas";
+  const morceaux = [];
+  if (a.type === "ampoule" && a.allume && a.luminosite != null) morceaux.push(a.luminosite + " %");
+  if (a.puissance_w != null) morceaux.push(fr(a.puissance_w) + " W");
+  if (a.protection === "interdit") morceaux.push("Protégée");
+  return morceaux.join(" · ");
+}
+
+// ------------------------------------------------------------------ pages
+function montrer(page) {
+  etat.page = page;
+  $("vue-appareils").hidden = page !== "appareils";
+  $("vue-ampoule").hidden = page !== "ampoule";
+  $("vue-question").hidden = page !== "question";
+  $("retour").hidden = page !== "ampoule";
+  // Pendant une question, seuls Oui et Non : rien d'autre à regarder par erreur.
+  for (const a of document.querySelectorAll(".entete a")) a.hidden = page === "question";
+  if (page === "appareils") $("titre").textContent = "Maison";
+  dessiner();
+}
+
+function dessiner() {
+  if (!etat.donnees) return;
+  if (etat.page === "appareils") dessinerAppareils();
+  else if (etat.page === "ampoule") dessinerAmpoule();
+}
+
+// Les tuiles sont créées une fois, puis seulement mises à jour : un relevé ne déplace rien
+// sous le regard.
+function dessinerAppareils() {
+  const d = etat.donnees;
+  const objets = [...d.appareils, ...d.imprimantes];
+  const structure = JSON.stringify([d.pieces, objets.map((o) => [o.slug, o.nom, o.piece, o.type])]);
+  const zone = $("vue-appareils");
+  if (structure !== etat.structure) {
+    etat.structure = structure;
+    zone.textContent = "";
+    const groupes = [...(d.pieces || []).map((p) => [p, objets.filter((o) => o.piece === p)]),
+                     ["", objets.filter((o) => !o.piece || !(d.pieces || []).includes(o.piece))]];
+    for (const [piece, liste] of groupes) {
+      if (!liste.length) continue;
+      const groupe = document.createElement("div");
+      groupe.className = "groupe";
+      if (d.pieces?.length) {
+        const h = document.createElement("h2");
+        h.textContent = piece || "Sans pièce";
+        groupe.append(h);
+      }
+      const grille = document.createElement("div");
+      grille.className = "grille";
+      for (const o of liste) grille.append(creerTuile(o));
+      groupe.append(grille);
+      zone.append(groupe);
+    }
+  }
+  for (const o of objets) majTuile(o);
+}
+
+function creerTuile(o) {
+  const b = document.createElement("button");
+  b.className = "tuile";
+  b.dataset.slug = o.slug;
+  b.dataset.genre = o.type;
+  for (const c of ["icone", "nom", "legende"]) {
+    const s = document.createElement("span"); s.className = c; b.append(s);
+  }
+  b.querySelector(".icone").textContent = o.type === "ampoule" ? "💡" : o.type === "imprimante" ? "🖨" : "⏻";
+  b.querySelector(".nom").textContent = majuscule(o.nom);
+  b.onclick = () => cliquer(o.slug, o.type);
+  return b;
+}
+
+function majTuile(o) {
+  const b = document.querySelector(`.tuile[data-slug="${CSS.escape(o.slug)}"]`);
+  if (!b) return;
+  const attente = etat.enCours.has(o.slug);
+  if (o.type === "imprimante") {
+    b.classList.toggle("allume", o.en_impression === true);
+    b.querySelector(".legende").textContent = o.en_impression && o.progression != null
+      ? `Impression ${Math.round(o.progression)} %` : (o.en_ligne === false ? "Ne répond pas" : "");
+    b.setAttribute("aria-label", `État de ${o.nom}`);
+    b.disabled = attente;
+  } else {
+    const g = gris(o);
+    b.classList.toggle("gris", g);
+    b.classList.toggle("allume", !g && o.allume === true);
+    b.disabled = g || attente;
+    b.querySelector(".legende").textContent = legende(o);
+    b.setAttribute("aria-label", o.type === "ampoule" ? `Régler ${o.nom}`
+      : `${o.allume ? "Éteindre" : "Allumer"} ${o.nom}`);
+  }
+  b.classList.toggle("attente", attente);
+}
+
+function cliquer(slug, type) {
+  if (type === "ampoule") { etat.ampoule = slug; montrer("ampoule"); return; }
+  if (type === "imprimante") {
+    ordre({ url: `/imprimantes/${encodeURIComponent(slug)}/etat`, slug, corps: {} });
+    return;
+  }
+  ordre({ url: `/appareils/${encodeURIComponent(slug)}/basculer`, slug, corps: {} });
+}
+
+// ------------------------------------------------------------------ ordres
+async function ordre(o, confirme) {
+  if (etat.enCours.has(o.slug)) return;            // pas deux fois le même ordre
+  etat.enCours.add(o.slug);
+  dessiner();
+  let r;
+  try {
+    r = await envoyer(o.url, { ...o.corps, confirme: confirme === true });
+  } catch (e) {
+    r = { ok: false, reponse: "Maison ne répond pas." };
+  }
+  etat.enCours.delete(o.slug);
+  if (r.etat && r.etat.type !== "imprimante") fusionner(r.etat);
+  if (r.confirmation && !confirme) {
+    etat.ordre = o;
+    etat.retourQuestion = etat.page;
+    $("question").textContent = r.confirmation;
+    montrer("question");
+    message("");
+    return;
+  }
+  message(r.reponse, r.ok);
+  dessiner();
+}
+
+$("oui").onclick = () => {
+  const o = etat.ordre; etat.ordre = null;
+  montrer(etat.retourQuestion);
+  if (o) ordre(o, true);
+};
+$("non").onclick = () => { etat.ordre = null; message("Rien n'a été fait.", true); montrer(etat.retourQuestion); };
+$("retour").onclick = () => montrer("appareils");
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  if (etat.page === "question") $("non").click();
+  else if (etat.page === "ampoule") montrer("appareils");
+});
+
+// ------------------------------------------------------------------ ampoule
+function dessinerAmpoule() {
+  const a = appareil(etat.ampoule);
+  if (!a) { montrer("appareils"); return; }
+  $("titre").textContent = majuscule(a.nom);
+  const haut = $("ampoule-haut");
+  const zoneCouleurs = $("ampoule-couleurs");
+  if (!haut.childElementCount || haut.dataset.slug !== a.slug) {
+    haut.dataset.slug = a.slug;
+    haut.textContent = ""; zoneCouleurs.textContent = "";
+    const bascule = bouton("", () => ordreAmpoule("basculer"));
+    bascule.id = "bascule";
+    haut.append(bascule);
+    for (const v of LUMINOSITES) {
+      const b = bouton(v + " %", () => ordreAmpoule("luminosite", v));
+      b.dataset.luminosite = v;
+      b.setAttribute("aria-label", `Luminosité ${v} %`);
+      haut.append(b);
+    }
+    for (const [nom, rgb] of COULEURS) {
+      const b = bouton("", () => ordreAmpoule("couleur", nom));
+      const p = document.createElement("span"); p.className = "pastille"; p.style.background = rgb;
+      b.append(p, majuscule(nom));
+      zoneCouleurs.append(b);
+    }
+  }
+  const allume = a.allume === true;
+  const bascule = $("bascule");
+  bascule.textContent = allume ? "Éteindre" : "Allumer";
+  bascule.classList.toggle("allume", allume);
+  for (const b of haut.querySelectorAll("[data-luminosite]")) {
+    b.classList.toggle("allume", allume && a.luminosite != null
+                                 && Math.abs(a.luminosite - Number(b.dataset.luminosite)) <= 2);
+  }
+  const hors = a.en_ligne !== true;
+  for (const b of [...haut.children, ...zoneCouleurs.children]) b.disabled = hors || etat.enCours.has(a.slug);
+  if (hors) message(`${majuscule(a.nom)} ne répond pas.`, false);
+}
+
+function bouton(texte, action) {
+  const b = document.createElement("button");
+  b.textContent = texte;
+  b.onclick = action;
+  return b;
+}
+
+function ordreAmpoule(action, valeur) {
+  const slug = etat.ampoule;
+  ordre({ url: `/appareils/${encodeURIComponent(slug)}/${action}`, slug,
+          corps: valeur === undefined ? {} : { valeur } });
+}
+
+// ------------------------------------------------------------------ départ
+relever();
+setInterval(() => { if (etat.page !== "question") relever(); }, RELEVE_MS);
+</script>
+</body>
+</html>

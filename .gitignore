@@ -6,6 +6,8 @@ __pycache__/
 
 # Personnel : clés locales des appareils, journal
 config/appareils.yaml
+config/appareils.precedent.yaml
+config/appareils.yaml.nouveau
 logs/
 devices.json
 tinytuya.json

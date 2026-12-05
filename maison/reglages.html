@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maison — réglages</title>
+<style>
+  /* Page servie par Maison (127.0.0.1) : rien d'extérieur. Grandes cibles pour le regard.
+     Les clés des appareils ne viennent jamais jusqu'ici. */
+  :root {
+    color-scheme: dark;
+    --surface-0: #101113;
+    --surface-1: #191919;
+    --surface-2: #24262a;
+    --border: #3a3d42;
+    --text-primary: #efefef;
+    --text-secondary: #9c9c9c;
+    --accent: #338ced;
+    --vert: #0aac23;
+    --orange: #f0a050;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--surface-0); color: var(--text-primary);
+         font: 20px/1.3 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 1900px; margin: 0 auto; padding: 14px 24px 24px; }
+  .entete { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-bottom: 8px; }
+  h1 { font-size: 32px; margin: 0 auto 0 0; font-weight: 600; }
+  h2 { font-size: 22px; margin: 10px 0 8px; font-weight: 600; color: var(--text-secondary); }
+  h3 { font-size: 22px; margin: 4px 0 8px; font-weight: 600; }
+  p.aide { color: var(--text-secondary); margin: 4px 0 10px; font-size: 18px; }
+  button, a.bouton {
+    font: inherit; color: var(--text-primary); background: var(--surface-2);
+    border: 3px solid var(--border); border-radius: 12px; min-height: 60px; min-width: 100px;
+    padding: 6px 16px; cursor: pointer; text-decoration: none;
+    display: inline-flex; align-items: center; justify-content: center; gap: 12px; }
+  button:hover:not(:disabled), a.bouton:hover { border-color: var(--text-secondary); }
+  button:focus-visible, a.bouton:focus-visible { outline: 4px solid var(--accent); outline-offset: 3px; }
+  button:disabled { opacity: .42; cursor: default; }
+  .choisi, .allume { border-color: var(--vert) !important; border-width: 5px; }
+  button.principal { background: #1e5a2a; border-color: #2c7a3a; min-width: 175px; }
+  button.danger { border-color: #8a4a20; }
+  .message { font-size: 22px; min-height: 30px; margin: 6px 0; color: var(--text-secondary); }
+  .message.ok { color: var(--vert); }
+  .message.erreur { color: var(--orange); }
+  input[type=text], input[type=number] {
+    font: inherit; font-size: 20px; background: var(--surface-2); color: var(--text-primary);
+    border: 3px solid var(--border); border-radius: 10px; padding: 8px 14px; min-height: 54px;
+    width: 100%; }
+  input:focus { outline: 4px solid var(--accent); outline-offset: 2px; }
+  input[type=number] { width: 120px; text-align: center; }
+  .rangee { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 6px 0; }
+  /* Deux colonnes partout : tout voir sans faire défiler. */
+  .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 32px; align-items: start; }
+  .groupe:only-child { grid-column: 1 / -1; }
+  .grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 12px; }
+  .tuile { flex-direction: column; min-height: 114px; padding: 8px; text-align: center; gap: 2px; width: 100%; }
+  .tuile .icone { font-size: 31px; line-height: 1.1; }
+  .tuile .nom { font-size: 20px; font-weight: 600; }
+  .tuile .legende { font-size: 15px; color: var(--text-secondary); }
+  .champ { margin: 10px 0; }
+  .champ > label, .champ > .titre { display: block; font-weight: 600; margin-bottom: 4px; }
+  .verrou { color: var(--orange); font-size: 18px; }
+  .mesure { font-size: 28px; font-weight: 600; }
+  .couleurs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .couleurs button { justify-content: flex-start; }
+  .pastille { width: 27px; height: 27px; border-radius: 50%; flex: none;
+              box-shadow: 0 0 0 2px var(--surface-0), 0 0 0 4px var(--border); }
+  .ligne { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 6px 0;
+           border-bottom: 1px solid var(--border); }
+  .ligne .nom { font-size: 20px; font-weight: 600; min-width: 160px; }
+  .ligne .detail { color: var(--text-secondary); min-width: 160px; font-size: 17px; }
+  .qr { background: #fff; padding: 10px; border-radius: 10px; display: inline-block; margin: 0 0 8px; }
+  .qr img { display: block; width: 300px; height: 300px; image-rendering: pixelated; }
+  .journal { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px;
+             padding: 8px 14px; font-size: 17px; white-space: pre-wrap; max-height: 260px; overflow: auto; }
+  .question { font-size: 30px; text-align: center; margin: 50px auto 40px; max-width: 1200px; }
+  .ouinon { display: flex; justify-content: space-between; gap: 40px; max-width: 1300px; margin: 0 auto; }
+  .ouinon button { min-width: 240px; min-height: 120px; font-size: 28px; }
+  @media (max-width: 900px) { .deux { grid-template-columns: 1fr; } }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="entete">
+    <a class="bouton" href="/" aria-label="Retour à la page Maison">◀ Maison</a>
+    <button id="accueil-reglages" hidden aria-label="Retour à l'accueil des réglages">◀ Réglages</button>
+    <h1 id="titre">Réglages</h1>
+    <a class="bouton" href="/historique">📈 Consommation</a>
+  </div>
+  <div class="rangee" id="onglets" role="group" aria-label="Rubriques">
+    <button data-onglet="appareils">Appareils</button>
+    <button data-onglet="pieces">Pièces</button>
+    <button data-onglet="tuya">Compte Tuya</button>
+  </div>
+  <div class="message" id="message" role="status" aria-live="polite"></div>
+
+  <!-- ============================================================ appareils -->
+  <section id="vue-appareils" class="deux" hidden></section>
+
+  <!-- ============================================================ édition -->
+  <section id="vue-edition" class="deux" hidden>
+   <div>
+    <div class="champ">
+      <label for="nom">Nom (celui que l'on dit)</label>
+      <input type="text" id="nom" maxlength="40" autocomplete="off">
+    </div>
+    <div class="champ">
+      <label for="alias">Autres noms (séparés par des virgules)</label>
+      <input type="text" id="alias" autocomplete="off">
+    </div>
+    <div class="champ">
+      <span class="titre">Genre (pour dire « allumée » ou « allumé »)</span>
+      <div class="rangee" id="genre"></div>
+    </div>
+    <div class="champ">
+      <span class="titre">Pièce</span>
+      <div class="rangee" id="piece"></div>
+    </div>
+    <div class="champ">
+      <span class="titre">Branché sur la prise (prise mère)</span>
+      <div class="rangee" id="mere"></div>
+    </div>
+    <div class="rangee">
+      <button class="principal" id="enregistrer">✔ Enregistrer</button>
+      <button id="annuler">Annuler</button>
+    </div>
+   </div>
+   <div>
+    <div id="bloc-protection">
+      <div class="champ">
+        <span class="titre">Protection pour « éteindre »</span>
+        <div class="verrou" id="verrou" hidden></div>
+        <div class="rangee" id="protection"></div>
+        <p class="aide" id="aide-protection"></p>
+      </div>
+      <div class="champ" id="bloc-seuil">
+        <span class="titre">Demander seulement au-delà de</span>
+        <div class="rangee">
+          <button data-seuil="-10">− 10</button>
+          <button data-seuil="-1">− 1</button>
+          <input type="number" id="seuil" min="0" max="4000" step="1" aria-label="Seuil en watts">
+          <span>watts</span>
+          <button data-seuil="1">+ 1</button>
+          <button data-seuil="10">+ 10</button>
+        </div>
+      </div>
+      <div class="champ">
+        <label for="avertissement">Phrase dite avant la question (facultatif)</label>
+        <input type="text" id="avertissement" autocomplete="off">
+      </div>
+    </div>
+    <div id="direct"></div>
+   </div>
+  </section>
+
+  <!-- ============================================================ pièces -->
+  <section id="vue-pieces" class="deux" hidden>
+   <div>
+    <p class="aide">Les appareils sont regroupés par pièce sur la page Maison. On choisit la pièce
+      d'un appareil dans « Appareils ».</p>
+    <div class="rangee">
+      <input type="text" id="nouvelle-piece" maxlength="40" placeholder="Nom de la pièce" autocomplete="off"
+             aria-label="Nom de la nouvelle pièce">
+      <button class="principal" id="creer-piece">＋ Créer</button>
+    </div>
+   </div>
+    <div id="liste-pieces"></div>
+  </section>
+
+  <!-- ============================================================ Tuya -->
+  <section id="vue-tuya" class="deux" hidden>
+   <div>
+    <p class="aide">Pour ajouter des prises ou des ampoules Tuya, ou après avoir réappairé un appareil
+      (sa clé change alors). Une seule fois, Maison lit la liste des appareils et leurs clés dans
+      le nuage Tuya ; ensuite tout se fait sur le réseau de la maison.</p>
+    <p class="aide">1. Dans l'application Tuya (ou Smart Life) : Moi → ⚙ Paramètres → Compte et
+      sécurité → Code utilisateur.<br>2. Tapez ou dictez ce code ci-dessous, puis « Afficher le QR
+      code ».<br>3. Dans l'application, touchez l'icône de scan (en haut à droite de l'accueil),
+      scannez le QR code, puis confirmez sur le téléphone.</p>
+    <p class="aide">Un appareil rebranché qui « ne répond pas » : son adresse a pu changer. Ce
+      bouton le cherche sur le réseau de la maison, sans le nuage ni QR code.</p>
+    <div class="rangee">
+      <button class="principal" id="chercher-absents">🔍 Chercher les appareils qui ne répondent pas</button>
+    </div>
+    <div class="rangee">
+      <input type="text" id="code" placeholder="Code utilisateur" autocomplete="off"
+             aria-label="Code utilisateur" style="width: 260px">
+      <button class="principal" id="afficher-qr">Afficher le QR code</button>
+      <button id="annuler-tuya" hidden>Annuler</button>
+    </div>
+    <div class="journal" id="journal" hidden></div>
+   </div>
+   <div>
+    <div class="qr" id="qr" hidden><img id="image-qr" alt="QR code à scanner avec l'application Tuya"></div>
+    <div id="trouves"></div>
+   </div>
+  </section>
+
+  <!-- ============================================================ question -->
+  <section id="vue-question" hidden>
+    <div class="question" id="question"></div>
+    <div class="ouinon">
+      <button id="oui">Oui</button>
+      <button id="non">Non</button>
+    </div>
+  </section>
+</main>
+
+<script>
+"use strict";
+const COULEURS = [
+  ["blanc chaud", "#ffd8a0"], ["blanc", "#fff4e6"], ["blanc froid", "#ddeeff"],
+  ["jaune", "#ffd200"], ["orange", "#ff6e00"], ["rouge", "#ff0000"], ["rose", "#ff3c96"],
+  ["violet", "#8c00ff"], ["bleu", "#003cff"], ["bleu ciel", "#50aaff"],
+  ["turquoise", "#00ffb4"], ["vert", "#00ff00"],
+];
+const LUMINOSITES = [10, 25, 50, 75, 100];
+const PROTECTIONS = {
+  aucune: ["Aucune", "On l'éteint sans question."],
+  si_consomme: ["Si elle consomme", "Question Oui / Non avant d'éteindre, seulement si elle consomme plus que le seuil (ou si on ne sait pas)."],
+  confirmer: ["Toujours demander", "Question Oui / Non à chaque fois avant d'éteindre."],
+  interdit: ["Interdit d'éteindre", "Maison refuse toujours de l'éteindre (ni la voix, ni les boutons)."],
+};
+const DELAI_OUI_FORT_MS = 2500;
+
+const etat = { cfg: null, direct: null, onglet: "appareils", page: "appareils",
+               edition: null, brouillon: null, question: null, suiviTuya: null };
+
+function $(id) { return document.getElementById(id); }
+function majuscule(t) { return t ? t[0].toUpperCase() + t.slice(1) : ""; }
+const fr = (n) => n.toLocaleString("fr-FR", { maximumFractionDigits: n < 10 ? 1 : 0 });
+
+function message(texte, ok) {
+  const m = $("message");
+  m.textContent = texte || "";
+  m.className = "message" + (texte ? (ok ? " ok" : " erreur") : "");
+}
+async function lire(url) {
+  const r = await fetch(url, { cache: "no-store" });
+  return r.json();
+}
+async function envoyer(url, corps) {
+  const r = await fetch(url, { method: "POST", cache: "no-store",
+    headers: { "Content-Type": "application/json", "X-Maison": "1" },
+    body: JSON.stringify(corps || {}) });
+  return r.json();
+}
+function bouton(texte, action, classe) {
+  const b = document.createElement("button");
+  b.textContent = texte;
+  b.onclick = action;
+  if (classe) b.className = classe;
+  return b;
+}
+
+// ------------------------------------------------------------------ chargement
+async function charger() {
+  try {
+    const [cfg, direct] = await Promise.all([lire("/reglages/donnees"), lire("/etat")]);
+    if (!cfg.ok) throw new Error(cfg.reponse);
+    etat.cfg = cfg;
+    etat.direct = direct.ok ? direct : null;
+  } catch (e) {
+    message("Maison ne répond pas : " + e.message, false);
+  }
+}
+async function releverDirect() {
+  try { const d = await lire("/etat"); if (d.ok) etat.direct = d; } catch (e) { return; }
+  if (etat.page === "edition") dessinerDirect();
+}
+function enDirect(ref, categorie) {
+  const liste = etat.direct?.[categorie === "imprimante" ? "imprimantes" : "appareils"] || [];
+  return liste.find((x) => x.slug === ref) || null;
+}
+
+// ------------------------------------------------------------------ navigation
+function montrer(page) {
+  etat.page = page;
+  for (const v of ["appareils", "edition", "pieces", "tuya", "question"]) $("vue-" + v).hidden = v !== page;
+  $("onglets").hidden = page === "edition" || page === "question";
+  $("accueil-reglages").hidden = page !== "edition";
+  for (const b of document.querySelectorAll("[data-onglet]")) b.classList.toggle("choisi", b.dataset.onglet === etat.onglet);
+  if (page === "appareils") { $("titre").textContent = "Réglages"; dessinerAppareils(); }
+  if (page === "pieces") { $("titre").textContent = "Réglages"; dessinerPieces(); }
+  if (page === "tuya") { $("titre").textContent = "Réglages"; dessinerTuya(); }
+}
+for (const b of document.querySelectorAll("[data-onglet]")) {
+  b.onclick = () => { etat.onglet = b.dataset.onglet; message(""); montrer(etat.onglet); };
+}
+
+// Question Oui / Non. `fort` : « Oui » n'est actif qu'après un délai (retirer une protection).
+function demander(texte, siOui, fort) {
+  etat.question = { siOui, retour: etat.page };
+  $("question").textContent = texte;
+  montrer("question");
+  const oui = $("oui");
+  oui.disabled = !!fort;
+  if (fort) setTimeout(() => { oui.disabled = false; }, DELAI_OUI_FORT_MS);
+}
+$("oui").onclick = () => {
+  const q = etat.question; etat.question = null;
+  montrer(q.retour);
+  q.siOui();
+};
+$("non").onclick = () => {
+  const q = etat.question; etat.question = null;
+  message("Rien n'a été changé.", true);
+  montrer(q.retour);
+};
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  if (etat.page === "question") $("non").click();
+  else if (etat.page === "edition") $("annuler").click();
+});
+
+// ------------------------------------------------------------------ liste des appareils
+function tousLesObjets() {
+  return [...etat.cfg.appareils, ...etat.cfg.imprimantes];
+}
+function icone(o) {
+  return o.categorie === "imprimante" ? "🖨" : o.type === "ampoule" ? "💡" : "⏻";
+}
+function dessinerAppareils() {
+  if (!etat.cfg) return;
+  const zone = $("vue-appareils");
+  zone.textContent = "";
+  const objets = tousLesObjets();
+  const groupes = [...etat.cfg.pieces.map((p) => [p, objets.filter((o) => o.piece === p)]),
+                   ["Sans pièce", objets.filter((o) => !o.piece || !etat.cfg.pieces.includes(o.piece))]];
+  for (const [piece, liste] of groupes) {
+    if (!liste.length) continue;
+    const groupe = document.createElement("div"); groupe.className = "groupe"; zone.append(groupe);
+    const h = document.createElement("h2"); h.textContent = piece; groupe.append(h);
+    const grille = document.createElement("div"); grille.className = "grille";
+    for (const o of liste) {
+      const b = document.createElement("button");
+      b.className = "tuile";
+      for (const [c, t] of [["icone", icone(o)], ["nom", majuscule(o.nom)], ["legende", legende(o)]]) {
+        const s = document.createElement("span"); s.className = c; s.textContent = t; b.append(s);
+      }
+      b.setAttribute("aria-label", `Modifier ${o.nom}`);
+      b.onclick = () => ouvrir(o.categorie, o.ref);
+      grille.append(b);
+    }
+    groupe.append(grille);
+  }
+  if (!objets.length) {
+    const p = document.createElement("p"); p.className = "aide";
+    p.textContent = "Aucun appareil : ajoutez-en depuis « Compte Tuya ».";
+    zone.append(p);
+  }
+}
+function legende(o) {
+  const m = [];
+  if (o.protection === "interdit") m.push(o.verrou ? "🔒 Interdit" : "Interdit");
+  else if (o.protection === "si_consomme") m.push(`Question > ${fr(o.seuil_w)} W`);
+  else if (o.protection === "confirmer") m.push("Question");
+  if (o.alimente_par) m.push("sur " + o.alimente_par);
+  if (o.categorie === "appareil" && !o.ip) m.push("pas trouvé sur le réseau");
+  return m.join(" · ");
+}
+
+// ------------------------------------------------------------------ édition
+function ouvrir(categorie, ref) {
+  const o = (categorie === "imprimante" ? etat.cfg.imprimantes : etat.cfg.appareils).find((x) => x.ref === ref);
+  if (!o) { montrer("appareils"); return; }
+  etat.edition = o;
+  etat.brouillon = { genre: o.genre, piece: o.piece, alimente_par: o.alimente_par,
+                     protection: o.protection, seuil_w: o.seuil_w };
+  $("titre").textContent = majuscule(o.nom);
+  $("nom").value = o.nom;
+  $("alias").value = o.alias.join(", ");
+  $("avertissement").value = o.avertissement || "";
+  $("bloc-protection").hidden = categorie !== "appareil";
+  $("direct").textContent = "";
+  $("direct").dataset.ref = "";
+  message("");
+  montrer("edition");
+  dessinerEdition();
+  dessinerDirect();
+}
+
+function choix(zoneId, options, valeur, quandChoisi, desactive) {
+  const zone = $(zoneId);
+  zone.textContent = "";
+  for (const [v, texte] of options) {
+    const b = bouton(texte, () => { quandChoisi(v); dessinerEdition(); });
+    b.classList.toggle("choisi", v === valeur);
+    b.setAttribute("aria-pressed", String(v === valeur));
+    b.disabled = !!desactive;
+    zone.append(b);
+  }
+}
+
+function dessinerEdition() {
+  const o = etat.edition, br = etat.brouillon;
+  choix("genre", [["f", "Féminin : « allumée »"], ["m", "Masculin : « allumé »"]], br.genre, (v) => { br.genre = v; });
+  choix("piece", [["", "Aucune"], ...etat.cfg.pieces.map((p) => [p, p])], br.piece, (v) => { br.piece = v; });
+  const prises = etat.cfg.appareils.filter((a) => a.type === "prise" && !(o.categorie === "appareil" && a.ref === o.ref));
+  choix("mere", [["", "Aucune"], ...prises.map((p) => [p.nom, majuscule(p.nom)])], br.alimente_par,
+        (v) => { br.alimente_par = v; });
+  if (o.categorie !== "appareil") return;
+  $("verrou").hidden = !o.verrou;
+  $("verrou").textContent = o.verrou
+    ? `🔒 Verrouillée : cette protection ne se change pas depuis cette page (seulement dans le fichier config\\appareils.yaml).`
+    : "";
+  choix("protection", Object.entries(PROTECTIONS).map(([v, [t]]) => [v, t]), br.protection,
+        (v) => { br.protection = v; }, o.verrou);
+  $("aide-protection").textContent = PROTECTIONS[br.protection]?.[1] || "";
+  $("bloc-seuil").hidden = br.protection !== "si_consomme";
+  $("seuil").value = br.seuil_w;
+}
+for (const b of document.querySelectorAll("[data-seuil]")) {
+  b.onclick = () => {
+    const v = Math.max(0, Math.min(4000, (Number($("seuil").value) || 0) + Number(b.dataset.seuil)));
+    etat.brouillon.seuil_w = v; $("seuil").value = v;
+  };
+}
+$("seuil").oninput = () => { etat.brouillon.seuil_w = Number($("seuil").value) || 0; };
+$("annuler").onclick = () => { message(""); montrer("appareils"); };
+$("accueil-reglages").onclick = () => $("annuler").click();
+$("enregistrer").onclick = () => enregistrer(false);
+
+async function enregistrer(confirme) {
+  const o = etat.edition, br = etat.brouillon;
+  const corps = { categorie: o.categorie, ref: o.ref, nom: $("nom").value, alias: $("alias").value,
+                  genre: br.genre, piece: br.piece, alimente_par: br.alimente_par, confirme };
+  if (o.categorie === "appareil") {
+    corps.avertissement = $("avertissement").value;
+    if (br.protection === "si_consomme") corps.seuil_w = Number(br.seuil_w);
+    if (!o.verrou) corps.protection = br.protection;   // jamais envoyée si verrouillée
+  }
+  $("enregistrer").disabled = true;
+  let r;
+  try { r = await envoyer("/reglages/appareil", corps); }
+  catch (e) { r = { ok: false, reponse: "Maison ne répond pas." }; }
+  $("enregistrer").disabled = false;
+  if (r.confirmation && !confirme) {
+    demander(r.confirmation, () => enregistrer(true), r.forte);
+    return;
+  }
+  if (!r.ok) { message(r.reponse, false); return; }
+  await charger();
+  message(r.reponse, true);
+  montrer("appareils");
+}
+
+// Partie « en direct » : réglages de l'ampoule, consommation de la prise, état de l'imprimante.
+function dessinerDirect() {
+  const o = etat.edition;
+  if (!o || etat.page !== "edition") return;
+  const zone = $("direct");
+  const d = enDirect(o.ref, o.categorie);
+  if (zone.dataset.ref !== o.ref) {
+    zone.dataset.ref = o.ref;
+    zone.textContent = "";
+    const h = document.createElement("h3");
+    zone.append(h);
+    const ligne = document.createElement("div"); ligne.className = "rangee"; ligne.id = "direct-haut";
+    zone.append(ligne);
+    if (o.categorie === "appareil" && o.type === "ampoule") {
+      h.textContent = "Réglage de l'ampoule (tout de suite)";
+      ligne.append(bouton("", () => ordre("basculer")));
+      ligne.firstChild.id = "direct-bascule";
+      for (const v of LUMINOSITES) {
+        const b = bouton(v + " %", () => ordre("luminosite", v)); b.dataset.luminosite = v; ligne.append(b);
+      }
+      const c = document.createElement("div"); c.className = "couleurs";
+      for (const [nom, rgb] of COULEURS) {
+        const b = bouton("", () => ordre("couleur", nom));
+        const p = document.createElement("span"); p.className = "pastille"; p.style.background = rgb;
+        b.append(p, majuscule(nom));
+        c.append(b);
+      }
+      zone.append(c);
+    } else if (o.categorie === "appareil") {
+      h.textContent = "Consommation";
+      const m = document.createElement("span"); m.className = "mesure"; m.id = "direct-mesure";
+      const a = document.createElement("a"); a.className = "bouton";
+      a.href = "/historique?prise=" + encodeURIComponent(o.ref);
+      a.textContent = "📈 Historique de consommation";
+      ligne.append(m, a);
+    } else {
+      h.textContent = "État";
+      const m = document.createElement("span"); m.className = "mesure"; m.id = "direct-mesure";
+      ligne.append(m);
+    }
+  }
+  const mesure = $("direct-mesure");
+  if (mesure) {
+    if (!d || d.en_ligne === false) mesure.textContent = "Ne répond pas";
+    else if (o.categorie === "imprimante") mesure.textContent = d.en_ligne == null ? "Ne peut pas être interrogée"
+      : (d.etat || "—") + (d.en_impression && d.progression != null ? ` · ${Math.round(d.progression)} %` : "");
+    else {
+      const e = o.genre === "m" ? "" : "e";
+      mesure.textContent = d.puissance_w == null
+        ? `${d.allume ? "Allumé" : "Éteint"}${e} · ne mesure pas sa consommation`
+        : `${fr(d.puissance_w)} W · ${d.allume ? "allumé" : "éteint"}${e}`;
+    }
+  }
+  const bascule = $("direct-bascule");
+  if (bascule) {
+    const allume = d?.allume === true;
+    bascule.textContent = allume ? "Éteindre" : "Allumer";
+    bascule.classList.toggle("allume", allume);
+    for (const b of document.querySelectorAll("#direct [data-luminosite]")) {
+      b.classList.toggle("allume", allume && d.luminosite != null && Math.abs(d.luminosite - Number(b.dataset.luminosite)) <= 2);
+    }
+    for (const b of $("direct").querySelectorAll("button")) b.disabled = !d || d.en_ligne !== true;
+  }
+}
+
+async function ordre(action, valeur, confirme) {
+  const o = etat.edition;
+  let r;
+  try {
+    r = await envoyer(`/appareils/${encodeURIComponent(o.ref)}/${action}`,
+                      { ...(valeur === undefined ? {} : { valeur }), confirme: confirme === true });
+  } catch (e) { r = { ok: false, reponse: "Maison ne répond pas." }; }
+  if (r.confirmation && !confirme) { demander(r.confirmation, () => ordre(action, valeur, true)); return; }
+  if (r.etat && etat.direct) {
+    const a = etat.direct.appareils.find((x) => x.slug === r.etat.slug);
+    if (a) Object.assign(a, r.etat);
+  }
+  message(r.reponse, r.ok);
+  dessinerDirect();
+}
+
+// ------------------------------------------------------------------ pièces
+function dessinerPieces() {
+  if (!etat.cfg) return;
+  const zone = $("liste-pieces");
+  zone.textContent = "";
+  const pieces = etat.cfg.pieces;
+  if (!pieces.length) {
+    const p = document.createElement("p"); p.className = "aide"; p.textContent = "Aucune pièce pour l'instant.";
+    zone.append(p);
+  }
+  pieces.forEach((piece, i) => {
+    const l = document.createElement("div"); l.className = "ligne";
+    const n = document.createElement("span"); n.className = "nom"; n.textContent = piece;
+    const nb = tousLesObjets().filter((o) => o.piece === piece).length;
+    const d = document.createElement("span"); d.className = "detail";
+    d.textContent = nb ? `${nb} appareil${nb > 1 ? "s" : ""}` : "vide";
+    const monter = bouton("▲ Monter", () => actionPiece({ action: "monter", nom: piece }));
+    monter.disabled = i === 0;
+    const descendre = bouton("▼ Descendre", () => actionPiece({ action: "descendre", nom: piece }));
+    descendre.disabled = i === pieces.length - 1;
+    const renommer = bouton("✎ Renommer", () => renommerPiece(l, piece));
+    const supprimer = bouton("✖ Supprimer", () => demander(
+      `Supprimer la pièce « ${piece} » ?` + (nb ? " Ses appareils seront sans pièce." : ""),
+      () => actionPiece({ action: "supprimer", nom: piece })), "danger");
+    l.append(n, d, monter, descendre, renommer, supprimer);
+    zone.append(l);
+  });
+}
+function renommerPiece(ligne, piece) {
+  ligne.textContent = "";
+  const champ = document.createElement("input");
+  champ.type = "text"; champ.maxLength = 40; champ.value = piece;
+  champ.setAttribute("aria-label", "Nouveau nom de la pièce");
+  ligne.append(champ,
+    bouton("✔ Valider", () => actionPiece({ action: "renommer", nom: piece, nouveau: champ.value }), "principal"),
+    bouton("Annuler", dessinerPieces));
+  champ.focus();
+}
+$("creer-piece").onclick = async () => {
+  if (await actionPiece({ action: "creer", nom: $("nouvelle-piece").value })) $("nouvelle-piece").value = "";
+};
+$("nouvelle-piece").onkeydown = (e) => { if (e.key === "Enter") $("creer-piece").click(); };
+async function actionPiece(corps) {
+  let r;
+  try { r = await envoyer("/reglages/pieces", corps); }
+  catch (e) { r = { ok: false, reponse: "Maison ne répond pas." }; }
+  message(r.reponse, r.ok);
+  if (r.ok) { await charger(); dessinerPieces(); }
+  return r.ok;
+}
+
+// ------------------------------------------------------------------ compte Tuya
+const ETAPES_ACTIVES = ["qr_demande", "qr", "recherche"];
+async function suivreTuya() {
+  let d;
+  try { d = await lire("/reglages/tuya"); } catch (e) { return; }
+  etat.tuya = d;
+  if (etat.page === "tuya") dessinerTuya();
+  clearTimeout(etat.suiviTuya);
+  if (ETAPES_ACTIVES.includes(d.etape)) etat.suiviTuya = setTimeout(suivreTuya, 1500);
+  else if (d.etape === "fini") await charger();
+}
+function dessinerTuya() {
+  const d = etat.tuya || { etape: "", journal: [], trouves: [] };
+  const actif = ETAPES_ACTIVES.includes(d.etape);
+  $("afficher-qr").disabled = actif;
+  $("chercher-absents").disabled = actif;
+  $("annuler-tuya").hidden = !actif;
+  $("qr").hidden = !d.qr;
+  if (d.qr && $("image-qr").getAttribute("src") !== d.qr) $("image-qr").src = d.qr;
+  $("journal").hidden = !d.journal.length;
+  const texte = d.journal.join("\n");
+  if ($("journal").textContent !== texte) { $("journal").textContent = texte; $("journal").scrollTop = 1e6; }
+  const zone = $("trouves");
+  zone.textContent = "";
+  if (!d.trouves.length) return;
+  const h = document.createElement("h3"); h.textContent = "Appareils du compte"; zone.append(h);
+  d.trouves.forEach((t) => {
+    const l = document.createElement("div"); l.className = "ligne";
+    const n = document.createElement("span"); n.className = "nom";
+    n.textContent = (t.type === "ampoule" ? "💡 " : "⏻ ") + t.nom_application;
+    const det = document.createElement("span"); det.className = "detail";
+    det.textContent = `${t.produit} · ${t.ip || "pas trouvé sur le réseau"}`;
+    l.append(n, det);
+    if (t.deja) {
+      const s = document.createElement("span"); s.className = "detail"; s.textContent = "✔ Dans Maison";
+      l.append(s);
+    } else {
+      l.append(bouton("＋ Ajouter", async () => {
+        let r;
+        try { r = await envoyer("/reglages/tuya/ajouter", { ref: t.ref }); }
+        catch (e) { r = { ok: false, reponse: "Maison ne répond pas." }; }
+        message(r.ok ? r.reponse + " Vous pouvez le renommer dans « Appareils »." : r.reponse, r.ok);
+        await charger();
+        await suivreTuya();
+      }, "principal"));
+    }
+    zone.append(l);
+  });
+}
+$("afficher-qr").onclick = async () => {
+  let r;
+  try { r = await envoyer("/reglages/tuya/qr", { code: $("code").value }); }
+  catch (e) { r = { ok: false, reponse: "Maison ne répond pas." }; }
+  message(r.ok ? "" : r.reponse, r.ok);
+  suivreTuya();
+};
+$("chercher-absents").onclick = async () => {
+  let r;
+  try { r = await envoyer("/reglages/chercher"); }
+  catch (e) { r = { ok: false, reponse: "Maison ne répond pas." }; }
+  message(r.reponse, r.ok);
+  suivreTuya();
+};
+$("code").onkeydown = (e) => { if (e.key === "Enter") $("afficher-qr").click(); };
+$("annuler-tuya").onclick = async () => { await envoyer("/reglages/tuya/annuler"); suivreTuya(); };
+
+// ------------------------------------------------------------------ départ
+(async function demarrer() {
+  await charger();
+  const voulu = new URLSearchParams(location.search).get("onglet");
+  if (["appareils", "pieces", "tuya"].includes(voulu)) etat.onglet = voulu;
+  montrer(etat.onglet);
+  suivreTuya();
+  setInterval(() => { if (etat.page === "edition") releverDirect(); }, 5000);
+})();
+</script>
+</body>
+</html>

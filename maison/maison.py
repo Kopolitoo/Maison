@@ -84,42 +84,68 @@ def _duree(secondes) -> str:
 class Maison:
     def __init__(self, cfg: Config, fabrique_appareil=mod_appareils.creer,
                  fabrique_imprimante=mod_imprimantes.creer, historique=None):
-        self.cfg = cfg
         # Historique de la consommation (maison.historique.Historique), ou None.
         self.historique = historique
+        self._fabrique_appareil = fabrique_appareil
+        self._fabrique_imprimante = fabrique_imprimante
         self.appareils: dict[str, Appareil] = {}
-        for c in cfg.appareils:
-            a = fabrique_appareil(c)
-            self.appareils[a.slug] = a
         self.imprimantes = {}
-        for c in cfg.imprimantes:
-            p = fabrique_imprimante(c)
-            self.imprimantes[p.slug] = p
+        self._arret = threading.Event()
+        self._fil = None
+        self.recharger(cfg)
 
-        ampoules = [s for s, a in self.appareils.items() if a.type == "ampoule"]
-        self.comprehension = Comprehension(
+    def recharger(self, cfg: Config) -> None:
+        """(Re)construit les appareils depuis la configuration, sans arrêter le service : la
+        page de réglages s'en sert après avoir écrit config/appareils.yaml. Le dernier état
+        connu de chaque appareil est gardé (même après un changement de nom)."""
+        def cle(objet):
+            return getattr(objet.cfg, "id", "") or objet.slug
+
+        anciens = {cle(o): o for o in self._tous()}
+        appareils: dict[str, Appareil] = {}
+        for c in cfg.appareils:
+            a = self._fabrique_appareil(c)
+            appareils[a.slug] = a
+        imprimantes = {}
+        for c in cfg.imprimantes:
+            p = self._fabrique_imprimante(c)
+            imprimantes[p.slug] = p
+        for objet in [*appareils.values(), *imprimantes.values()]:
+            ancien = anciens.get(cle(objet))
+            if ancien is not None and type(ancien) is type(objet):
+                objet.dernier_etat, objet.date_etat = ancien.dernier_etat, ancien.date_etat
+                if self.historique is not None and ancien.slug != objet.slug:
+                    # Une prise renommée garde son historique de consommation.
+                    try:
+                        self.historique.renommer(ancien.slug, objet.slug)
+                    except Exception:
+                        log.exception("Historique : renommage de %s impossible", ancien.slug)
+
+        ampoules = [s for s, a in appareils.items() if a.type == "ampoule"]
+        comprehension = Comprehension(
             # Les imprimantes sont aussi des cibles : « allume la K1 » allume sa prise.
-            {**{s: [a.nom, *a.cfg.alias] for s, a in self.appareils.items()},
-             **{s: [p.nom, *p.cfg.alias] for s, p in self.imprimantes.items()}},
+            {**{s: [a.nom, *a.cfg.alias] for s, a in appareils.items()},
+             **{s: [p.nom, *p.cfg.alias] for s, p in imprimantes.items()}},
             ampoule=ampoules[0] if ampoules else None,
-            imprimantes={s: [p.nom, *p.cfg.alias] for s, p in self.imprimantes.items()},
+            imprimantes={s: [p.nom, *p.cfg.alias] for s, p in imprimantes.items()},
             ampoules=set(ampoules),
         )
         # Appareils imbriqués : qui est alimenté par quelle prise (« alimente_par »).
-        self.enfants: dict[str, list] = {}
-        for objet in self._tous():
+        enfants: dict[str, list] = {}
+        for objet in [*appareils.values(), *imprimantes.values()]:
             objet.parent = None
             nom_parent = getattr(objet.cfg, "alimente_par", "") or getattr(objet.cfg, "prise", "")
             if not nom_parent:
                 continue
-            parent = self.appareils.get(self.comprehension.appareil(normaliser(nom_parent)) or "")
+            parent = appareils.get(comprehension.appareil(normaliser(nom_parent)) or "")
             if parent is None or parent is objet:
                 log.warning("%s : alimenté par « %s », appareil inconnu", objet.nom, nom_parent)
                 continue
             objet.parent = parent
-            self.enfants.setdefault(parent.slug, []).append(objet)
-        self._arret = threading.Event()
-        self._fil = None
+            enfants.setdefault(parent.slug, []).append(objet)
+        # Tout est prêt : on remplace d'un coup.
+        self.cfg, self.appareils, self.imprimantes = cfg, appareils, imprimantes
+        self.comprehension, self.enfants = comprehension, enfants
 
     # ------------------------------------------------------------ relevés
     def _tous(self) -> list:
@@ -171,6 +197,7 @@ class Maison:
 
     def _description(self, objet) -> dict:
         d = objet.description()
+        d["piece"] = objet.cfg.piece
         if objet.parent is not None:
             d["alimente_par"] = objet.parent.nom
         if self.enfants.get(objet.slug):
@@ -179,6 +206,7 @@ class Maison:
 
     def etat_general(self) -> dict:
         return {
+            "pieces": list(self.cfg.pieces),
             "appareils": [self._description(a) for a in self.appareils.values()],
             "imprimantes": [self._description(p) for p in self.imprimantes.values()],
             "heure": time.time(),

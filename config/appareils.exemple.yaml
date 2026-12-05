@@ -10,9 +10,14 @@
 #                si_consomme : question Oui / Non si la prise consomme plus de seuil_w watts
 #   seuil_w    : 4 par défaut
 #   avertissement : phrase lue avant la confirmation
+#   piece      : une des pièces de la liste « pieces »
+#   verrou     : true = protection non modifiable depuis la page de réglages
+# Tout cela se règle aussi dans la page http://127.0.0.1:8765/reglages
 
 serveur:
   port: 8765            # Vocea et Prunel appellent http://127.0.0.1:8765
+
+pieces: [salon, bureau, atelier]   # ordre d'affichage sur la page Maison
 
 appareils:
   - nom: lumière
@@ -43,7 +48,9 @@ appareils:
   - nom: ordinateur
     genre: m
     type: prise
+    piece: bureau
     protection: interdit
+    verrou: true
     avertissement: "Cette prise alimente peut-être l'ordinateur lui-même."
     # ...
 

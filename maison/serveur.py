@@ -3,6 +3,9 @@
 N'écoute que sur 127.0.0.1 : aucun autre ordinateur du réseau ne peut s'en servir.
 
 Adresses (réponses en JSON) :
+  GET  /  ou  /maison                 -> page web « Maison » (boutons des appareils)
+  GET  /reglages                      -> page web des réglages (pièces, noms, protections,
+                                         compte Tuya) ; écrit config/appareils.yaml
   GET  /sante                         -> {"ok": true, "version": …}
   GET  /etat                          -> tous les appareils et imprimantes (dernier relevé)
   GET  /appareils/<nom>               -> état lu à l'instant sur l'appareil
@@ -18,9 +21,20 @@ Adresses (réponses en JSON) :
   GET  /historique/prises             -> les prises qui mesurent leur consommation
   GET  /historique/donnees?prises=a,b&debut=<s>&fin=<s>
                                       -> moyennes par minute ou par heure, énergie (kWh)
+  GET  /reglages/donnees              -> la configuration, SANS les clés locales
+  POST /reglages/appareil             -> {categorie, ref, nom, alias, genre, piece,
+                                          alimente_par, protection, seuil_w, avertissement}
+  POST /reglages/pieces               -> {action: creer|renommer|supprimer|monter|descendre,
+                                          nom, nouveau}
+  GET  /reglages/tuya                 -> étape de la connexion au compte Tuya, QR code, journal
+  POST /reglages/tuya/qr {code}, /reglages/tuya/annuler, /reglages/tuya/ajouter {ref}
+  POST /reglages/chercher             -> cherche sur le réseau local (sans le nuage) les
+                                         appareils qui ne répondent pas ; suivi : /reglages/tuya
 
 Chaque POST doit porter l'en-tête « X-Maison: 1 » : une page web ouverte dans le navigateur ne
 peut pas l'ajouter sans autorisation, elle ne peut donc pas piloter la maison à votre place.
+Les pages servies par Maison elles-mêmes l'ajoutent (même origine). Un en-tête Origin venant
+d'un autre site est refusé.
 Réponse d'un ordre : {"ok", "reponse" (phrase à dire), "confirmation" (question, si une
 confirmation est demandée : renvoyer le même ordre avec "confirme": true), "etat"}.
 """
@@ -37,19 +51,24 @@ from urllib.parse import parse_qs, quote, unquote, urlparse
 
 from . import __version__
 from .maison import Maison
+from .reglages import RefusReglage, Reglages
 
 log = logging.getLogger("maison.serveur")
 
 HOTES_AUTORISES = {"127.0.0.1", "localhost"}
 TAILLE_MAX = 10_000
 PAGE_HISTORIQUE = Path(__file__).with_name("historique.html")
+PAGE_MAISON = Path(__file__).with_name("maison.html")
+PAGE_REGLAGES = Path(__file__).with_name("reglages.html")
 # La page n'a le droit de parler qu'à Maison ; rien d'extérieur (ni police, ni script).
 CSP_PAGE = ("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
             "connect-src 'self'; img-src data:; frame-ancestors 'none'")
 DUREE_MAX_S = 400 * 86400
 
 
-def creer_serveur(maison: Maison, port: int, hote: str = "127.0.0.1") -> ThreadingHTTPServer:
+def creer_serveur(maison: Maison, port: int, hote: str = "127.0.0.1",
+                  reglages: Reglages | None = None) -> ThreadingHTTPServer:
+    """`reglages` : None = page de réglages désactivée (tests qui n'en ont pas besoin)."""
     class Gestionnaire(BaseHTTPRequestHandler):
         server_version = f"Maison/{__version__}"
 
@@ -118,6 +137,45 @@ def creer_serveur(maison: Maison, port: int, hote: str = "127.0.0.1") -> Threadi
             hote_demande = (self.headers.get("Host") or "").rsplit(":", 1)[0].strip("[]")
             return hote_demande in HOTES_AUTORISES
 
+        def _origine_correcte(self) -> bool:
+            origine = self.headers.get("Origin")
+            if origine is None:
+                return True
+            return (urlparse(origine).hostname or "") in HOTES_AUTORISES
+
+        def _reglages_get(self, p: list[str]):
+            if reglages is None:
+                return self._json(503, {"ok": False, "reponse": "Réglages désactivés."})
+            if p == ["reglages", "donnees"]:
+                return self._json(200, {"ok": True, **reglages.donnees()})
+            if p == ["reglages", "tuya"]:
+                return self._json(200, {"ok": True, **reglages.tuya_etat()})
+            return self._json(404, {"ok": False, "reponse": "Adresse inconnue."})
+
+        def _reglages_post(self, p: list[str], corps: dict):
+            if reglages is None:
+                return self._json(503, {"ok": False, "reponse": "Réglages désactivés."})
+            try:
+                if p == ["reglages", "appareil"]:
+                    return self._json(200, reglages.modifier(corps))
+                if p == ["reglages", "pieces"]:
+                    return self._json(200, reglages.pieces(corps))
+                if p == ["reglages", "tuya", "qr"]:
+                    return self._json(200, reglages.tuya_demarrer(corps.get("code")))
+                if p == ["reglages", "chercher"]:
+                    return self._json(200, reglages.chercher_absents())
+                if p == ["reglages", "tuya", "annuler"]:
+                    return self._json(200, reglages.tuya_annuler())
+                if p == ["reglages", "tuya", "ajouter"]:
+                    return self._json(200, reglages.tuya_ajouter(corps.get("ref")))
+            except RefusReglage as e:
+                return self._json(200, {"ok": False, "reponse": str(e)})
+            except Exception:
+                log.exception("Réglages : erreur imprévue")
+                return self._json(500, {"ok": False,
+                                        "reponse": "Erreur imprévue, voir le journal de Maison."})
+            return self._json(404, {"ok": False, "reponse": "Adresse inconnue."})
+
         def _chemin(self) -> list[str]:
             return [unquote(p) for p in urlparse(self.path).path.split("/") if p]
 
@@ -137,6 +195,12 @@ def creer_serveur(maison: Maison, port: int, hote: str = "127.0.0.1") -> Threadi
             if not self._hote_correct():
                 return self._json(403, {"ok": False, "reponse": "Hôte refusé."})
             p = self._chemin()
+            if p in ([], ["maison"]):
+                return self._html(PAGE_MAISON.read_bytes())
+            if p == ["reglages"]:
+                return self._html(PAGE_REGLAGES.read_bytes())
+            if p and p[0] == "reglages":
+                return self._reglages_get(p)
             if p == ["sante"]:
                 return self._json(200, {"ok": True, "version": __version__})
             if p == ["etat"]:
@@ -166,7 +230,7 @@ def creer_serveur(maison: Maison, port: int, hote: str = "127.0.0.1") -> Threadi
                 illisible = False
             except (ValueError, UnicodeDecodeError):
                 corps, illisible = {}, True
-            if not self._hote_correct():
+            if not self._hote_correct() or not self._origine_correcte():
                 return self._json(403, {"ok": False, "reponse": "Hôte refusé."})
             if self.headers.get("X-Maison") != "1":
                 return self._json(403, {"ok": False, "reponse": "En-tête X-Maison manquant."})
@@ -185,6 +249,8 @@ def creer_serveur(maison: Maison, port: int, hote: str = "127.0.0.1") -> Threadi
                     return self._json(404, {"ok": False, "reponse": "Appareil inconnu."})
                 r = maison.executer(p[2], p[1], corps.get("valeur"), confirme)
                 return self._json(200, r.en_dict())
+            if p and p[0] == "reglages":
+                return self._reglages_post(p, corps)
             if len(p) == 3 and p[0] == "imprimantes" and p[2] == "etat":
                 return self._json(200, maison.executer("impression", p[1]).en_dict())
             return self._json(404, {"ok": False, "reponse": "Adresse inconnue."})

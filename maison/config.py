@@ -31,6 +31,8 @@ class ConfigAppareil:
     seuil_w: float = SEUIL_W_DEFAUT
     avertissement: str = ""
     alimente_par: str = ""         # nom de la prise qui l'alimente (appareils imbriqués)
+    piece: str = ""                # pièce de la maison (pour regrouper les boutons)
+    verrou: bool = False           # protection non modifiable depuis la page de réglages
     dps: dict = field(default_factory=dict)   # code -> {dp, echelle}
 
 
@@ -42,11 +44,13 @@ class ConfigImprimante:
     alias: list[str] = field(default_factory=list)
     genre: str = "f"
     prise: str = ""                # nom de la prise qui l'alimente (protection pendant une impression)
+    piece: str = ""
 
 
 @dataclass
 class Config:
     port: int = PORT_DEFAUT
+    pieces: list[str] = field(default_factory=list)
     appareils: list[ConfigAppareil] = field(default_factory=list)
     imprimantes: list[ConfigImprimante] = field(default_factory=list)
 
@@ -61,7 +65,8 @@ def _liste(valeur) -> list[str]:
 
 def depuis_dict(donnees: dict) -> Config:
     donnees = donnees or {}
-    cfg = Config(port=int((donnees.get("serveur") or {}).get("port", PORT_DEFAUT)))
+    cfg = Config(port=int((donnees.get("serveur") or {}).get("port", PORT_DEFAUT)),
+                 pieces=_liste(donnees.get("pieces")))
     for a in donnees.get("appareils") or []:
         protection = str(a.get("protection", "aucune"))
         if protection not in PROTECTIONS:
@@ -79,6 +84,8 @@ def depuis_dict(donnees: dict) -> Config:
             seuil_w=float(a.get("seuil_w", SEUIL_W_DEFAUT)),
             avertissement=str(a.get("avertissement", "")),
             alimente_par=str(a.get("alimente_par", "")),
+            piece=str(a.get("piece") or ""),
+            verrou=a.get("verrou") is True,
             dps=dict(a.get("dps") or {}),
         ))
     for p in donnees.get("imprimantes") or []:
@@ -90,6 +97,7 @@ def depuis_dict(donnees: dict) -> Config:
             genre=str(p.get("genre", "f")),
             # « alimente_par » (nom commun à tous les appareils) ou « prise » (ancien nom)
             prise=str(p.get("alimente_par") or p.get("prise") or ""),
+            piece=str(p.get("piece") or ""),
         ))
     return cfg
 

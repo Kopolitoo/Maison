@@ -19,10 +19,11 @@ Prunel (regard)  ─┼─►  Maison (http://127.0.0.1:8765)  ─►  prises et
 ## Installer et lancer
 
 1. `installer.ps1` (déjà fait sur ce PC).
-2. `outils\recuperer_cles.bat` : il faut le « code utilisateur » Smart Life (Moi → ⚙
-   Paramètres → Compte et sécurité → Code utilisateur), puis scanner le QR code avec Smart
-   Life. Cela écrit `config\appareils.yaml`. À relancer si un appareil est réappairé (sa clé
-   change alors).
+2. Clés des appareils : page http://127.0.0.1:8765/reglages, rubrique « Compte Tuya » (ou
+   `outils\recuperer_cles.bat`, la même chose dans une fenêtre à part). Il faut le « code
+   utilisateur » de l'application Tuya ou Smart Life (Moi → ⚙ Paramètres → Compte et
+   sécurité → Code utilisateur), puis scanner le QR code avec l'application. Cela écrit
+   `config\appareils.yaml`. À refaire si un appareil est réappairé (sa clé change alors).
 3. `lancer.bat` (en arrière-plan) ou `lancer_console.bat` (avec le journal à l'écran).
    Journal : `logs\maison.log`.
 4. Démarrage avec Windows : `demarrage_windows.ps1` (déjà fait sur ce PC ; `-Retirer` pour
@@ -43,6 +44,36 @@ Prunel (regard)  ─┼─►  Maison (http://127.0.0.1:8765)  ─►  prises et
 Le mot-clé « maison » au début de la phrase est accepté et retiré. Un nom mal entendu est
 comparé de façon approchée (« télévisions » → télévision).
 
+## Pages web
+
+Dans le navigateur, sur ce PC seulement. Rien n'est chargé d'ailleurs ; grands boutons pour
+le regard ; thème sombre.
+
+- http://127.0.0.1:8765/ : la page **Maison**, les mêmes fonctions que la page Maison de
+  Prunel. Les appareils, regroupés par pièce. Une prise est un interrupteur (bord vert =
+  allumée, watts dessous). Une ampoule ouvre sa page : Allumer / Éteindre, 5 luminosités,
+  12 couleurs. Une imprimante donne son état (bord vert pendant une impression). Un appareil
+  qui ne répond pas, ou protégé (`interdit`), est grisé. Les questions de Maison s'affichent
+  avec « Oui » à gauche et « Non » à droite. Boutons vers la consommation et les réglages.
+- http://127.0.0.1:8765/reglages : la page des **réglages**, pour ne plus modifier le
+  fichier à la main.
+  - **Appareils** : nom, autres noms (alias), genre, pièce, prise mère (`alimente_par`),
+    protection (et seuil en watts pour « si elle consomme »), phrase d'avertissement. En
+    direct : réglage de l'ampoule, consommation de la prise et lien vers son historique.
+  - **Pièces** : créer, renommer, ordonner, supprimer.
+  - **Compte Tuya** : code utilisateur, QR code, puis « Ajouter » pour chaque nouvel
+    appareil trouvé. Les appareils déjà connus reçoivent leur nouvelle clé et adresse.
+    Le bouton « Chercher les appareils qui ne répondent pas » retrouve, sans le nuage, un
+    appareil rebranché dont l'adresse a changé (ou qui était débranché lors des clés).
+
+  Maison recharge la configuration aussitôt, sans redémarrer. Seuls les champs réglés sont
+  changés : clés, points de données et vos ajouts sont gardés ; l'ancien fichier est copié
+  dans `config\appareils.precedent.yaml`. Les clés ne sont jamais envoyées au navigateur.
+  La protection de la prise « ordinateur » est **verrouillée** (`verrou: true`) : la page ne
+  peut pas la changer, seulement le fichier, à la main. Retirer « interdit » d'un autre
+  appareil demande une confirmation (« Oui » actif après 2 secondes et demie).
+  Renommer une prise garde son historique de consommation.
+
 ## Protections (`config\appareils.yaml`)
 
 - `protection: interdit` : refuse « éteindre ». C'est le réglage par défaut de la prise
@@ -51,6 +82,7 @@ comparé de façon approchée (« télévisions » → télévision).
   prise consomme plus de `seuil_w` watts (4 par défaut) ou si sa consommation est inconnue.
   C'est le réglage par défaut de la prise « 3D ».
 - `protection: confirmer` : pose toujours la question avant d'éteindre.
+- `verrou: true` : la protection ne se change pas depuis la page de réglages.
 - Une imprimante liée à une prise (`prise: 3D`) qui est en train d'imprimer : on demande
   toujours confirmation avant de couper cette prise.
 
@@ -65,8 +97,9 @@ l'interroger, son boîtier Wi-Fi ne marche qu'avec Creality Cloud.
 - « combien consomme la K1 » donne la consommation de la prise 3D.
 - Un appareil branché sur une prise éteinte : on allume d'abord la prise.
 
-On peut aussi modifier à la main le nom, les `alias` et le `genre` (f/m, pour accorder
-« allumée » / « allumé »). Ces modifications sont gardées quand on relance `recuperer_cles`.
+Le nom, les `alias`, le `genre` (f/m, pour accorder « allumée » / « allumé ») et la `piece`
+se règlent dans la page de réglages (ou à la main). Ils sont gardés quand on relit le compte
+Tuya.
 
 ## Adresses (pour Vocea et Prunel)
 
@@ -76,9 +109,11 @@ Voir l'en-tête de `maison/serveur.py`. En bref :
 - `POST /comprendre` dit si une phrase est un ordre pour la maison, sans rien exécuter ;
 - `GET /listes` donne les noms des appareils, des ampoules, des imprimantes et des couleurs ;
 - `POST /appareils/<nom>/<ordre>` exécute un ordre venant d'un bouton ;
-- `GET /historique` : la page de l'historique de consommation (voir plus bas).
+- `GET /historique` : la page de l'historique de consommation (voir plus bas) ;
+- `GET /` et `GET /reglages` : les pages web (voir plus haut).
 
-Chaque `POST` doit avoir l'en-tête `X-Maison: 1`. Quand la réponse contient `confirmation`,
+Chaque `POST` doit avoir l'en-tête `X-Maison: 1` (les pages de Maison l'ajoutent elles-mêmes ;
+un en-tête `Origin` d'un autre site est refusé). Quand la réponse contient `confirmation`,
 il faut poser la question, puis renvoyer le même ordre avec `"confirme": true`.
 
 ## Historique de consommation
@@ -117,21 +152,11 @@ Fait :
 4. ~~Prunel : bouton « Maison » (colonne de raccourcis), page de grands boutons.~~
 5. ~~Démarrage avec Windows~~ (corrigé le 04/12/2026 : entrée « activée » de Windows 11).
 6. ~~Historique graphique de la consommation (page web, Prunel, Vocea).~~
+7. ~~Page web « Maison » (mêmes fonctions que la page Maison de Prunel).~~
+8. ~~Page web de réglages : compte Tuya, ajout des appareils, pièces, prise mère,
+   protections, édition des appareils.~~ D'autres marques et protocoles un jour.
 
 À faire :
-7. **Page web « Maison »** : les mêmes fonctions que la page Maison de Prunel (prises,
-   ampoules, imprimantes, questions Oui / Non), avec un bouton pour passer à la page des
-   consommations et un pour en revenir.
-8. **Page web de configuration** (sans modifier le YAML à la main) :
-   - compte Tuya : saisir le code utilisateur, scanner le QR code (d'autres marques et
-     protocoles un jour) ;
-   - ajouter les appareils trouvés ;
-   - créer des **pièces** ; affecter chaque appareil à une pièce ;
-   - une prise mère éventuelle (`alimente_par`), et l'extinction conditionnée à la
-     consommation avec confirmation (`si_consomme`, seuil) ;
-   - éditer un appareil : nouveau nom, alias, pièce, protection ; pour une ampoule : couleur,
-     luminosité ; pour une prise : consommation instantanée et statistiques (lien vers
-     l'historique).
 9. **Mode musique des ampoules** (couleur et intensité qui suivent la musique). Les ampoules
    n'ont pas de micro : c'est l'application qui écoute et leur envoie les couleurs. Maison le
    ferait à partir du son joué par l'ordinateur (capture « loopback » de Windows) ; il faut
